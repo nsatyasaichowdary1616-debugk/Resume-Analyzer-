@@ -78,6 +78,7 @@ function setRole() {
 }
 $("position").onchange = setRole;
 $("resume").oninput = () => {
+  if (local) clearEmail();
   revision++;
   $("source").textContent = "Edited text";
   change();
@@ -160,47 +161,131 @@ function run() {
 }
 
 $("mailSettings").onsubmit = (e) => e.preventDefault();
+const local = document.documentElement.dataset.local;
+const live = local === "live";
+const aiEnabled = document.documentElement.dataset.coach === "true";
+if (local) {
+  $("send").closest("label").remove();
+  $("mailSettings").hidden = false;
+  $("mailSettings").querySelector("small").textContent =
+    (live
+      ? "Every Analyze click saves a check and submits feedback to this address."
+      : "Preview mode · Each check is saved locally. Email is optional and delivery is off.") +
+    (aiEnabled ? " Gemini receives the role and skill gaps." : "");
+  $("recipient").required = live;
+  $("code").placeholder = "From terminal or .env";
+  $("code").required = live || aiEnabled;
+  $("mailSettings").insertAdjacentHTML(
+    "beforeend",
+    `<label class="send"><input type="checkbox" id="permission"> I have permission to record and share this feedback.</label>
+<div id="mailResult" role="status"></div>`,
+  );
+  $("analyze").insertAdjacentHTML(
+    "afterend",
+    `<details id="roster"><summary>Student reports · CSV</summary><p>Use the instructor code above. Filter by student email or leave blank for all checks.</p><input id="filterEmail" type="email" aria-label="Student email filter" class="outline full" placeholder="All students"><button id="sheet" class="outline full">Download spreadsheet ↓</button><small id="sheetStatus" role="status"></small></details>`,
+  );
+  $("sheet").onclick = async () => {
+    if (!$("filterEmail").reportValidity()) return;
+    $("sheet").disabled = true;
+    try {
+      const response = await fetch("/api/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: $("code").value,
+          to: $("filterEmail").value,
+        }),
+      });
+      if (!response.ok) {
+        $("sheetStatus").textContent = (await response.json()).message;
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(await response.blob());
+      a.download = $("filterEmail").value
+        ? "roleproof-student.csv"
+        : "roleproof-class.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      $("sheetStatus").textContent = "Downloaded. Keep student data private.";
+    } catch {
+      $("sheetStatus").textContent =
+        "Export unavailable. Check your local server.";
+    } finally {
+      $("sheet").disabled = false;
+    }
+  };
+}
 function clearEmail() {
+  if (local) {
+    $("recipient").value = "";
+    $("permission").checked = false;
+    $("mailResult").textContent = "";
+    return;
+  }
   $("recipient").value = $("code").value = "";
   $("send").checked = false;
   $("mailSettings").hidden = true;
 }
-$("send").onchange = () => {
-  if (!$("send").checked) clearEmail();
-  else $("mailSettings").hidden = false;
-};
+if (!local)
+  $("send").onchange = () => {
+    if (!$("send").checked) clearEmail();
+    else $("mailSettings").hidden = false;
+  };
 $("analyze").onclick = async () => {
-  const consent = $("send").checked;
+  const consent = local ? $("permission").checked : $("send").checked;
+  if (local) {
+    if (!$("mailSettings").reportValidity()) return;
+    if ((live || aiEnabled || $("recipient").value) && !consent)
+      return fail(
+        Error("Confirm permission before recording student feedback."),
+      );
+  }
   if (consent && !$("recipient").reportValidity()) return;
   run();
   if (!current) return;
   if (innerWidth < 850) $("result").scrollIntoView();
-  if (!consent) return notify("Analysis complete");
+  if (!local && !consent) return notify("Analysis complete");
   const payload = {
     consent,
     to: $("recipient").value,
     code: $("code").value,
     data: current.data,
   };
-  clearEmail();
+  if (local) payload.id = crypto.randomUUID();
+  else clearEmail();
   $("letter").open = true;
   const status = $("delivery");
   function updateDelivery(message) {
+    if (local) $("mailResult").textContent = message;
     status.textContent = message;
     notify(message);
   }
-  if (!payload.code) return updateDelivery("Preview only · Nothing sent.");
+  if (!local && !payload.code)
+    return updateDelivery("Preview only · Nothing sent.");
   $("drop").disabled = $("analyze").disabled = true;
+  if (local) $("mailResult").textContent = "Recording check…";
   $("analyze").textContent = "Submitting…";
   status.textContent = "Submitting feedback…";
   try {
-    const response = await fetch("/api/feedback", {
+    const response = await fetch(local ? "/api/check" : "/api/feedback", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(20000),
     });
-    const { message } = await response.json();
+    const { message, coaching } = await response.json();
+    if (coaching && status.isConnected) {
+      const pre = $("letter").querySelector("pre");
+      pre.textContent = pre.textContent.replace(
+        "\n\nThis is a keyword",
+        () => "\n\n" + coaching + "\n\nThis is a keyword",
+      );
+      $("email").href =
+        $("email").href.split("&body=")[0] +
+        "&body=" +
+        encodeURIComponent(pre.textContent);
+    }
     updateDelivery(message || "Email status unknown.");
   } catch {
     updateDelivery("Email status unknown. Check the provider before retrying.");
@@ -210,6 +295,10 @@ $("analyze").onclick = async () => {
   }
 };
 function reset() {
+  if (local) {
+    $("code").value = "";
+    $("filterEmail").value = "";
+  }
   clearEmail();
   $("position").selectedIndex = 0;
   setRole();

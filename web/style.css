@@ -796,3 +796,16 @@ button:active {
     display: none;
   }
 }
+#roster,
+#mailResult:not(:empty) {
+  padding: 13px;
+  border: 1px solid #dcdff1;
+  border-radius: 12px;
+  background: #f5f6ff;
+  font-size: 13px;
+  line-height: 1.6;
+}
+#sheetStatus {
+  display: block;
+  margin-top: 8px;
+}

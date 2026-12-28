@@ -47,11 +47,23 @@ This is a self-review tool. A mention can be incidental, negated or ambiguous. A
 - Save keeps up to 25 summaries in browser storage with date, role label, score and counts. Custom lists are labeled Custom role. Delete removes individual summaries. Anyone sharing the browser profile can see them.
 - Evidence CSV and printouts can contain personal information. Review them before sharing. The manual draft link shares the feedback text with your email app. Review custom skill labels for sensitive information before sharing.
 
-## Student feedback and Vercel
+## Local student reports
+
+Use Node.js 24 for built-in SQLite. In the Windows ZIP, extract **all** files to a private folder outside synced storage and run `Start-Roleproof.cmd`. The first launch copies `.env.example` to `.env`. Edit it with Notepad and restart after changes. Never paste tokens into chat, frontend code or version control.
+
+1. Default preview costs ₹0. **Analyze resume** saves a local check. A blank email saves an anonymous preview. For named checks enter the student email and confirm permission. Loading a new file or editing resume text clears the address. Sample initialization, comparisons and resets never submit reports.
+2. Set `REPORT_ACCESS_CODE` to a strong private random value of at least 20 characters or use the temporary code shown in the interactive terminal. Enter it under **Instructor code**. Clear the form with **Reset sample** before leaving a shared machine.
+3. Under **Student reports · CSV**, leave the filter empty for all checks or enter one email for a student’s history. Excel opens these UTF-8 CSV files. No Google Sheets account is required.
+4. To send on every valid Analyze click, configure `RESEND_API_KEY`, `REPORT_FROM` on a verified domain and `EMAIL_MODE=live`. Test with your own mailbox first. In live mode an address, permission and instructor code are required. A new click creates a new submission even for identical results. Retries using the same analysis ID are blocked. Check the provider dashboard before repeating an unconfirmed submission.
+5. Optional Gemini practice suggestions require a **new** Google AI Studio key in `GEMINI_API_KEY`, `GEMINI_ENABLED=true` and an available `GEMINI_MODEL`. Gemini receives the role and missing or weak skill labels. Keep personal details out of custom labels. Generated suggestions may be incorrect. A timeout or malformed result falls back to standard feedback. Check provider quotas and billing before enabling either integration.
+
+The local database at `private/students.sqlite` stores email, UTC time, analysis ID, structured score inputs, optional practice idea and submission status. It excludes PDF files, resume text, quoted evidence, access codes and API keys. Database files and CSV exports contain private data in plain text. Restrict OS access, protect backups and remove records according to your retention policy. Browser history is separate. For a full local purge stop the server and remove the private database and any exported copies.
+
+## Separate Vercel demo
 
 **Default · ₹0 API spend.** Every analysis creates a draft. Select **Email student after analysis** with the student’s permission, enter their address and click **Analyze resume**. Leaving the instructor code blank previews the report locally. Changing the resume file clears the selection. A comparison or reset never triggers email.
 
-For Vercel, import this repository at its root. The included configuration builds `dist/` and serves `api/feedback.js` as a Node function. Static hosting alone supports analysis and manual drafts. Live delivery needs all four variables below in Vercel server settings or a local ignored `.env` copied from `.env.example`.
+For Vercel, import this repository at its root. The included configuration builds `dist/` and serves `api/feedback.js` as a Node function. Static hosting alone supports analysis and manual drafts. Live delivery needs all four variables below in Vercel server settings for this hosted demo. Local SQLite reports are exclusive to the Node server.
 
 | Variable | Value |
 | --- | --- |
@@ -66,7 +78,7 @@ Identical submissions reuse a provider idempotency key within its supported wind
 
 ## Tests
 
-`npm test` runs matcher, scoring and mocked delivery tests. For a separate Chromium smoke test, install Python Playwright and Chromium, build the app and run `python tests/browser.py`. Set `CHROMIUM` to an installed Chromium executable if needed. The browser check covers sample import, invalid files, role comparison, manual job descriptions, history, CSV export, layout widths and opt-in mail with a mocked endpoint.
+`npm test` runs matcher, scoring and mocked delivery tests. Run `python tests/local.py` after building for the isolated local SQLite and export browser test. For a separate Chromium smoke test, install Python Playwright and Chromium, build the app and run `python tests/browser.py`. Set `CHROMIUM` to an installed Chromium executable if needed. The browser check covers sample import, invalid files, role comparison, manual job descriptions, history, CSV export, layout widths and opt-in mail with a mocked endpoint.
 
 ## Project background
 

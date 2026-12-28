@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { report } from "../web/review.js";
 import { roles } from "../web/engine.js";
-function valid(d) {
+export function valid(d) {
   if (
     !d ||
     ![...Object.keys(roles), "Custom role"].includes(d.role) ||
@@ -26,7 +26,13 @@ function valid(d) {
   );
 }
 const digest = (s) => createHash("sha256").update(s).digest();
-export async function deliver(input, env, send = fetch) {
+export async function deliver(
+  input,
+  env,
+  send = fetch,
+  checkId = "",
+  coaching = "",
+) {
   if (
     !input ||
     input.consent !== true ||
@@ -53,7 +59,12 @@ export async function deliver(input, env, send = fetch) {
     from: env.REPORT_FROM,
     to: [input.to],
     subject,
-    text: body,
+    text: coaching
+      ? body.replace(
+          "\n\nThis is a keyword",
+          () => "\n\n" + coaching + "\n\nThis is a keyword",
+        )
+      : body,
   });
   try {
     const result = await send("https://api.resend.com/emails", {
@@ -61,7 +72,7 @@ export async function deliver(input, env, send = fetch) {
       headers: {
         Authorization: "Bearer " + env.RESEND_API_KEY,
         "Content-Type": "application/json",
-        "Idempotency-Key": digest(payload).toString("hex"),
+        "Idempotency-Key": digest(checkId + payload).toString("hex"),
       },
       body: payload,
       signal: AbortSignal.timeout(8000),
