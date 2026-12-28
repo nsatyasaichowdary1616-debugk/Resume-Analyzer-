@@ -52,8 +52,8 @@
             <label for="position">Target role</label>
             <select id="position"></select>
           </div>
-          <details id="custom">
-            <summary>Use a job description</summary>
+          <details id="custom" open>
+            <summary>Job description · editable</summary>
             <textarea
               id="jd"
               maxlength="16000"
@@ -61,7 +61,7 @@
               aria-label="Job description"
             ></textarea>
             <button id="extract" class="outline full">
-              Find skills in description
+              Review detected skills
             </button>
           </details>
           <details id="editor">
@@ -93,6 +93,34 @@
             aria-label="Resume text"
             placeholder="Or paste your resume text here…"
           ></textarea>
+          <label class="send"
+            ><input type="checkbox" id="send" /> Email student after
+            analysis</label
+          >
+          <form id="mailSettings" hidden>
+            <label
+              >Student email<input
+                class="outline full"
+                type="email"
+                required
+                maxlength="254"
+                id="recipient"
+                placeholder="student@example.edu"
+            /></label>
+            <label
+              >Instructor code<input
+                class="outline full"
+                type="password"
+                id="code"
+                autocomplete="off"
+                placeholder="Leave blank for preview"
+            /></label>
+            <small
+              >With permission, send this score, skill gaps and recommendations
+              to the address above. Live delivery requires a configured server
+              and code.</small
+            >
+          </form>
           <p role="alert" id="error"></p>
           <button class="primary full" id="analyze">
             Analyze resume <i data-icon="arrow"></i>
@@ -102,8 +130,8 @@
       </div>
       <section id="history" class="panel" hidden></section>
       <footer>
-        <b>Roleproof</b> &nbsp; / &nbsp; Keyword coverage for personal review ·
-        No hiring predictions
+        <b>Roleproof</b> &nbsp; / &nbsp; ATS-style self-review · No hiring
+        predictions
       </footer>
     </main>
     <dialog>
@@ -117,13 +145,17 @@
       </p>
       <p><b>Example</b> · 6 of 8 skills mentioned = 75% coverage.</p>
       <p>
-        Review the quoted lines. A mention can be negative or incidental. A
-        missing term may mean you used different wording. The score cannot
-        measure expertise or predict an interview.
+        The estimate awards up to 60 points for coverage and 20 for the share of
+        all skills mentioned alongside an action verb. Each category is rounded
+        separately. Contact email, education, experience and a measurable result
+        earn 5 points each. Review the quoted lines. A mention can be negative
+        or incidental. A missing term may mean you used different wording. The
+        score cannot measure expertise or predict an interview.
       </p>
       <p>
         PDF text stays in this tab. Saving stores the role, date and counts in
-        this browser. Only share an export after checking its contents.
+        this browser. Optional email shares the address and structured feedback.
+        Only share an export after checking its contents.
       </p>
     </dialog>
     <div id="toast" role="status" hidden></div>
