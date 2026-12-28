@@ -106,7 +106,3 @@ Identical submissions reuse a provider idempotency key within its supported wind
 ## Tests
 
 `npm test` runs matcher, scoring and mocked delivery tests. Run `python tests/local.py` after building for the isolated local SQLite and export browser test. For a separate Chromium smoke test, install Python Playwright and Chromium, build the app and run `python tests/browser.py`. Set `CHROMIUM` to an installed Chromium executable if needed. The browser check covers sample import, invalid files, role comparison, manual job descriptions, history, CSV export, layout widths and opt-in mail with a mocked endpoint.
-
-## Project background
-
-The reference for this project was [kaushiksahoo28’s resume analyzer](https://github.com/kaushiksahoo28/resume-analyzer). Roleproof is an independent implementation with its own source, interface, synthetic fixture and tests. It focuses on candidate-controlled analysis, transparent evidence and local processing. The original project's Gemini, SMTP, Sheets and administrator workflows are outside this build.
