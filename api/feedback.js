@@ -1,9 +1,17 @@
+import { tips } from "../web/guide.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { report } from "../web/review.js";
 import { roles } from "../web/engine.js";
 export function valid(d) {
   if (
     !d ||
+    (d.guide !== undefined &&
+      (!Array.isArray(d.guide) ||
+        d.guide.length > Object.keys(tips).length ||
+        new Set(d.guide).size !== d.guide.length ||
+        !d.guide.every(
+          (id) => typeof id === "string" && Object.hasOwn(tips, id),
+        ))) ||
     ![...Object.keys(roles), "Custom role"].includes(d.role) ||
     !Number.isInteger(d.total) ||
     d.total < 1 ||

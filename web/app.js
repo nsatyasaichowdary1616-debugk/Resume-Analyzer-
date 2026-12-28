@@ -1,3 +1,5 @@
+import { readWord } from "./word.js";
+let layout = false;
 import { description, assess, report, hint } from "./review.js";
 import { roles, detect, skills, analyze, sample } from "./engine.js";
 import { readPdf } from "./pdf.js";
@@ -62,6 +64,7 @@ function change() {
     '<section class="panel placeholder"><h2>Ready for a new analysis</h2><p>Check your skills and resume, then choose Analyze resume.</p></section>';
 }
 function setText(text, name) {
+  layout = false;
   clearEmail();
   revision++;
   $("resume").value = text;
@@ -78,6 +81,7 @@ function setRole() {
 }
 $("position").onchange = setRole;
 $("resume").oninput = () => {
+  layout = false;
   if (local) clearEmail();
   revision++;
   $("source").textContent = "Edited text";
@@ -123,13 +127,15 @@ async function loadFile(file) {
   reading = true;
   const id = ++revision;
   $("drop").disabled = $("analyze").disabled = true;
-  $("source").textContent = "Reading PDF…";
+  $("source").textContent = "Reading resume…";
   change();
   try {
-    const result = await readPdf(file);
+    const docx = /\.docx$/i.test(file.name) ? await readWord(file) : null;
+    const result = docx ? docx.text : await readPdf(file);
     if (id === revision) {
       setText(result, file.name);
-      notify("PDF loaded. Review the text, then analyze.");
+      layout = docx?.layout || false;
+      notify("Resume loaded. Review the text, then analyze.");
     }
   } catch (e) {
     if (id === revision) {
@@ -147,7 +153,13 @@ function run() {
     const r = analyze($("resume").value, list);
     current = {
       ...r,
-      data: assess($("resume").value, r.checks, $("position").value),
+      data: assess(
+        $("resume").value,
+        r.checks,
+        $("position").value,
+        $("source").textContent,
+        layout,
+      ),
       list,
       role: $("position").value,
       source: $("source").textContent,
@@ -331,9 +343,12 @@ function render() {
  <section class="panel compare"><h2>Compare role checklists</h2><p>Same resume, different requirements. Select a role to see its evidence.</p><div id="bench"></div></section>
  <section class="panel next" id="coach" tabindex="-1"><h2>Improve your resume</h2>
 <ol>${fixes.map((f) => "<li>" + esc(f) + "</li>").join("")}</ol>
-<h3>Bullet workshop</h3>
+<details id="preflight"><summary>Before you apply · Manual checks</summary>
+<p>These checks do not affect the score. Confirm what the text parser cannot verify.</p>
+${["Follow the employer’s file instructions. Use a readable DOCX or text PDF.", "Check single-column reading order, plain fonts, margins and contact details outside headers.", "Verify dates, role requirements, certifications and links. Explain relevant breaks if appropriate.", "Remove hidden text, keyword lists without context and unsupported metrics.", "Tailor your summary and strongest examples. Attach a cover letter if requested.", "Check for a referral and plan a follow-up in 5–7 business days if appropriate."].map((x) => `<label class="send"><input type="checkbox">${x}</label>`).join("")}</details>
+<h3>Bullet workshop · X–Y–Z</h3>
 ${skill ? `<p>From your resume · ${esc(skill.matches[0])}</p>` : ""}
-<textarea id="rewrite" aria-label="Practice bullet">Built [solution] using ${focus} to [solve a problem], resulting in [verified outcome].</textarea>
+<textarea id="rewrite" aria-label="Practice bullet">Achieved [result], measured by [verified figure], by using ${focus} to [specific action].</textarea>
 <small>Replace the brackets with facts, then paste the finished bullet into your resume and analyze again.</small>
 <button class="outline full" id="ai">Check for on-device AI coaching</button><p id="advice" role="status"></p>
 </section>

@@ -18,3 +18,5 @@ for (const [folder, name] of [
     "node_modules/" + folder + "/LICENSE",
     "dist/vendor/" + name + "-LICENSE.txt",
   );
+cpSync("node_modules/fflate/esm/browser.js", "dist/vendor/fflate.js");
+cpSync("node_modules/fflate/LICENSE", "dist/vendor/fflate-LICENSE.txt");

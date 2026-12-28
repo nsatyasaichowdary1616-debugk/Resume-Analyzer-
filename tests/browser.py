@@ -75,6 +75,18 @@ with sync_playwright() as pw:
     assert p.locator('#checks img').count()==0
     with p.expect_download() as d:p.click('#export')
     assert 'Power BI' in d.value.path().read_text()
+    import io,zipfile
+    word=io.BytesIO()
+    with zipfile.ZipFile(word,'w',zipfile.ZIP_DEFLATED) as z:
+        z.writestr('word/document.xml','<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl/><w:p><w:r><w:t>Built Python tools to manage 500 records per hour.</w:t></w:r></w:p></w:body></w:document>')
+    p.set_input_files('#file',{'name':'Resume.docx','mimeType':'application/octet-stream','buffer':word.getvalue()})
+    p.wait_for_selector('#source:text("Resume.docx")')
+    p.click('#analyze')
+    assert 'Word tables' in p.inner_text('#coach')
+    p.click('#preflight summary')
+    p.locator('#preflight input').first.check()
+    p.set_input_files('#file',{'name':'broken.docx','mimeType':'application/octet-stream','buffer':b'broken'})
+    p.wait_for_selector('#error:not(:empty)')
     for width in [320,390,768,900,1280]:
         p.set_viewport_size({'width':width,'height':820})
         p.click('#reset')

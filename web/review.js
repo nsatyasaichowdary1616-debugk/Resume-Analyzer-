@@ -1,3 +1,4 @@
+import { inspect, tips } from "./guide.js";
 import { roles } from "./engine.js";
 const duties = {
   "AI Automation Engineer":
@@ -36,7 +37,7 @@ export function hint(skill, text) {
       ?.slice(0, 260);
 }
 const action =
-  /\b(built|made|created|developed|designed|implemented|automated|deployed|optimized|analysed|analyzed|connected|verified|used|packaged|managed|led|improved|reduced|maintained|integrated|wrote|tested|delivered|scaled|migrated|trained|evaluated)\b/i;
+  /\b(achieved|increased|streamlined|cut|launched|grew|built|made|created|developed|designed|implemented|automated|deployed|optimized|analysed|analyzed|connected|verified|used|packaged|managed|led|improved|reduced|maintained|integrated|wrote|tested|delivered|scaled|migrated|trained|evaluated)\b/i;
 const basics = [
   [
     /[\w.+-]+@[\w.-]+\.\w{2,}/,
@@ -55,7 +56,7 @@ const basics = [
     "Quantify an outcome or scope with a real figure, such as hours saved or records processed.",
   ],
 ];
-export function assess(text, checks, role) {
+export function assess(text, checks, role, filename, layout) {
   const missing = [],
     weak = [];
   for (const { skill, matches } of checks) {
@@ -67,10 +68,11 @@ export function assess(text, checks, role) {
     total: checks.length,
     missing,
     weak,
+    guide: inspect(text, checks, filename, layout),
     issues: basics.flatMap(([pattern], i) => (pattern.test(text) ? [] : [i])),
   };
 }
-export function report({ role, total, missing, weak, issues }) {
+export function report({ role, total, missing, weak, issues, guide = [] }) {
   const found = total - missing.length;
   const parts = [
     ["Job skills", Math.round((60 * found) / total), 60],
@@ -94,7 +96,8 @@ export function report({ role, total, missing, weak, issues }) {
         ]
       : []),
     ...issues.map((i) => basics[i][1]),
-    "Check each claim against your actual work. Use the pattern “I built [solution] using [skill], resulting in [verified outcome].”",
+    ...guide.map((id) => tips[id]),
+    "Check each claim against your actual work. Use the pattern “Achieved [outcome], measured by [verified metric], by [action using skill].”",
   ];
   return {
     parts,

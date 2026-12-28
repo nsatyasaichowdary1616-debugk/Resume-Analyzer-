@@ -111,8 +111,15 @@ export function records(path, env, send = fetch) {
           400,
           "Check the email, permission and skill names. Nothing saved or sent.",
         ];
-      const { role, total, missing, weak, issues } = data;
-      const details = JSON.stringify({ role, total, missing, weak, issues });
+      const { role, total, missing, weak, issues, guide = [] } = data;
+      const details = JSON.stringify({
+        role,
+        total,
+        missing,
+        weak,
+        issues,
+        guide,
+      });
       const result = db
         .prepare("INSERT OR IGNORE INTO checks VALUES (?,?,?,?,?)")
         .run(

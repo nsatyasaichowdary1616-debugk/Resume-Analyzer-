@@ -3,7 +3,7 @@ export async function readPdf(file) {
     !file.name.toLowerCase().endsWith(".pdf") ||
     (file.type && file.type !== "application/pdf")
   )
-    throw Error("Choose a PDF or paste your resume text.");
+    throw Error("Choose a PDF, DOCX or paste your resume text.");
   if (!file.size || file.size > 5 * 1024 * 1024)
     throw Error("Choose a nonempty PDF up to 5 MB.");
   const data = new Uint8Array(await file.arrayBuffer());

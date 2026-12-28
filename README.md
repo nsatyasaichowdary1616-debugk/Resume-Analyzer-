@@ -25,6 +25,14 @@ npm start
 
 Open [localhost:4173](http://localhost:4173). The Node server serves the local build and the feedback endpoint. Opening the HTML file directly can block browser modules.
 
+## Resume guide and file checks
+
+Use a text PDF or standard Word DOCX up to 5 MiB. DOCX import reads main-body text locally, skips headers and footers, and supports up to 3 MB of main XML. Review extracted text before analysis. Scans, encrypted documents, complex styles and unusual reading orders may need manual correction.
+
+The 2026 ATS Resume Master Training Guide informed additional coaching on summary and skills headings, mixed dates, repeated mentions, LinkedIn profile links, filename conventions, Word tables or columns, and achievement writing. Suggestions flow into the email draft and exported improvements. The X–Y–Z workshop asks for an outcome, a real measure and the action taken. Use the manual checklist to review presentation and application strategy.
+
+These are prompts for review. They cannot verify dates, profile accuracy, employer filters, hidden formatting or actual hiring outcomes. The guide supplies no universal scoring formula. Advice flags do not deduct points.
+
 ## Scoring
 
 Five editable postings cover AI automation, generative AI, analytics, forward deployment and full-stack development. Editing a posting updates the skill checklist automatically. Check the detected terms and add missing requirements manually. All checklist terms have equal weight.
@@ -58,6 +66,13 @@ Use Node.js 24 for built-in SQLite. In the Windows ZIP, extract **all** files to
 5. Optional Gemini practice suggestions require a **new** Google AI Studio key in `GEMINI_API_KEY`, `GEMINI_ENABLED=true` and an available `GEMINI_MODEL`. Gemini receives the role and missing or weak skill labels. Keep personal details out of custom labels. Generated suggestions may be incorrect. A timeout or malformed result falls back to standard feedback. Check provider quotas and billing before enabling either integration.
 
 The local database at `private/students.sqlite` stores email, UTC time, analysis ID, structured score inputs, optional practice idea and submission status. It excludes PDF files, resume text, quoted evidence, access codes and API keys. Database files and CSV exports contain private data in plain text. Restrict OS access, protect backups and remove records according to your retention policy. Browser history is separate. For a full local purge stop the server and remove the private database and any exported copies.
+
+## Testing integrations privately
+
+1. Install Node.js 24, extract the Windows package and start once to create `.env`. Close the server. Edit only `.env` locally. Keep `EMAIL_MODE=preview` and `GEMINI_ENABLED=false` during setup.
+2. Replace any exposed credential using [Google AI Studio](https://aistudio.google.com/apikey). Set `GEMINI_API_KEY` and a currently supported model ID with suitable quota. For mail, use [Resend](https://resend.com/api-keys) and set `RESEND_API_KEY` and `REPORT_FROM`. Verify your sender domain for delivery to students.
+3. Launch `Check-Services.cmd` or run `node --env-file=.env check-services.js`. Each live test requires explicit confirmation and can incur provider charges even in preview mode. Use your own inbox. Tests use synthetic data and do not write to the class database.
+4. Confirm the AI suggestion and actual email receipt. If an email is accepted but missing, inspect spam and provider events. Enable only verified services with `GEMINI_ENABLED=true` and/or `EMAIL_MODE=live`, then restart.
 
 ## Separate Vercel demo
 
