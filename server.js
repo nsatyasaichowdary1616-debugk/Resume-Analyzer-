@@ -4,7 +4,13 @@ import { extname } from "node:path";
 import { records, setup } from "./records.js";
 import { mkdirSync } from "node:fs";
 import { execFile } from "node:child_process";
-const env = setup(process.env);
+let session = {};
+if (process.argv.includes("--gmail")) {
+  const { gmailSession } = await import("./start-gmail.js");
+  session = await gmailSession();
+  if (!session) process.exit(process.exitCode || 0);
+}
+const env = setup({ ...process.env, ...session });
 const port = Number(env.PORT || 4173);
 mkdirSync("private", { recursive: true, mode: 0o700 });
 const store = records("private/students.sqlite", env);
@@ -103,5 +109,7 @@ http
         env.REPORT_ACCESS_CODE,
       );
     if (process.platform === "win32" && process.argv.includes("--open"))
-      execFile("explorer.exe", [url]);
+      execFile("explorer.exe", [url], {
+        env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH },
+      });
   });

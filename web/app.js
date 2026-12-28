@@ -284,7 +284,7 @@ $("analyze").onclick = async () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(45000),
     });
     const { message, coaching } = await response.json();
     if (coaching && status.isConnected) {

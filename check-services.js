@@ -1,3 +1,4 @@
+import { mailReady } from "./gmail.js";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline/promises";
 import { coach } from "./coaching.js";
@@ -29,8 +30,8 @@ try {
         "No valid response. Check model access, key restrictions, quota and connection.",
     );
   }
-  if (!env.RESEND_API_KEY || !env.REPORT_FROM)
-    console.log("Email skipped. Set RESEND_API_KEY and REPORT_FROM in .env.");
+  if (!mailReady(env))
+    console.log("Email skipped. Run Start-Gmail.cmd for personal Gmail.");
   else {
     const to = (
       await ui.question("Your own test inbox (Enter to skip): ")
@@ -53,9 +54,7 @@ try {
       );
       console.log(message);
       if (status === 200)
-        console.log(
-          "Check your inbox, spam folder and the Resend delivery log.",
-        );
+        console.log("Check your inbox, spam folder and sender records.");
     }
   }
 } finally {

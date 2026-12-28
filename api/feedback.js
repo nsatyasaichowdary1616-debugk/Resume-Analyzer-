@@ -1,3 +1,4 @@
+import { mailReady, sendGmail } from "../gmail.js";
 import { tips } from "../web/guide.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { report } from "../web/review.js";
@@ -40,6 +41,7 @@ export async function deliver(
   send = fetch,
   checkId = "",
   coaching = "",
+  smtpFactory,
 ) {
   if (
     !input ||
@@ -52,8 +54,7 @@ export async function deliver(
     return [400, "Check the recipient, skill names and consent."];
   if (
     env.EMAIL_MODE !== "live" ||
-    !env.RESEND_API_KEY ||
-    !env.REPORT_FROM ||
+    !mailReady(env) ||
     !(env.REPORT_ACCESS_CODE?.length >= 20)
   )
     return [200, "Preview only · Email is disabled. Nothing sent."];
@@ -63,7 +64,7 @@ export async function deliver(
   )
     return [403, "Instructor code required or incorrect. Nothing sent."];
   const { subject, body } = report(input.data);
-  const payload = JSON.stringify({
+  const message = {
     from: env.REPORT_FROM,
     to: [input.to],
     subject,
@@ -73,7 +74,10 @@ export async function deliver(
           () => "\n\n" + coaching + "\n\nThis is a keyword",
         )
       : body,
-  });
+  };
+  if (env.EMAIL_PROVIDER === "gmail")
+    return sendGmail(env, message, smtpFactory);
+  const payload = JSON.stringify(message);
   try {
     const result = await send("https://api.resend.com/emails", {
       method: "POST",

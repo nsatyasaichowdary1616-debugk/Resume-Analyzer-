@@ -1,3 +1,4 @@
+import { mailReady } from "./gmail.js";
 import { coach } from "./coaching.js";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
@@ -10,9 +11,9 @@ export function setup(env) {
     throw Error(
       "Set REPORT_ACCESS_CODE to at least 20 characters or leave blank for a temporary code.",
     );
-  if (env.EMAIL_MODE === "live" && (!env.RESEND_API_KEY || !env.REPORT_FROM))
+  if (env.EMAIL_MODE === "live" && !mailReady(env))
     throw Error(
-      "Live mail needs RESEND_API_KEY and REPORT_FROM. Set EMAIL_MODE=preview for offline use.",
+      "Mail settings incomplete. Run Start-Gmail.cmd for personal Gmail. Set EMAIL_MODE=preview for offline use.",
     );
   return { ...env, REPORT_ACCESS_CODE: code };
 }

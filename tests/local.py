@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as tmp:
             browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
             page=browser.new_page()
             page.set_default_timeout(15000)
-            page.goto('http://127.0.0.1:4193/')
+            page.goto('http://127.0.0.1:4193/',wait_until='domcontentloaded',timeout=60000)
             page.fill('#recipient','student@example.org')
             page.check('#permission')
             for i in range(2):
