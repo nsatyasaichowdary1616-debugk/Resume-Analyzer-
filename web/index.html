@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Roleproof · Resume workspace</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="./"><img src="mark.svg" alt="" />Roleproof</a>
+        <nav>
+          <button id="workspace" class="selected">
+            <i data-icon="grid"></i>Analyzer</button
+          ><button id="library">
+            <i data-icon="bookmark"></i>History <span id="count">0</span>
+          </button>
+        </nav>
+        <button id="help"><i data-icon="help"></i>How it works</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <div class="eyebrow"><span></span> CAREER TOOLKIT</div>
+          <h1 id="title">Resume analyzer</h1>
+          <p id="subtitle">
+            See which skills your resume covers and where you could add
+            evidence.
+          </p>
+        </div>
+        <div class="private">
+          <i data-icon="shield"></i>Processed on this device
+        </div>
+      </div>
+      <div id="analysis">
+        <aside class="panel">
+          <div class="row">
+            <h2>Match setup</h2>
+            <button id="reset" class="text">
+              <i data-icon="reset"></i>Reset sample
+            </button>
+          </div>
+          <div class="field">
+            <label for="position">Target role</label>
+            <select id="position"></select>
+          </div>
+          <details id="custom">
+            <summary>Use a job description</summary>
+            <textarea
+              id="jd"
+              maxlength="16000"
+              placeholder="Paste the job description here…"
+              aria-label="Job description"
+            ></textarea>
+            <button id="extract" class="outline full">
+              Find skills in description
+            </button>
+          </details>
+          <details id="editor">
+            <summary>Edit skill checklist <span id="total"></span></summary>
+            <textarea
+              id="list"
+              maxlength="1900"
+              aria-label="Skill checklist"
+            ></textarea
+            ><small>Separate skills with commas. All have equal weight.</small>
+          </details>
+          <hr />
+          <div class="row">
+            <b>Your resume</b
+            ><a href="samples/mira-rao.pdf" download>Sample PDF ↓</a>
+          </div>
+          <input type="file" id="file" accept="application/pdf,.pdf" hidden />
+          <button id="drop">
+            <i data-icon="upload"></i
+            ><strong>Drop a PDF or <span>browse</span></strong
+            ><small>Text PDF · Up to 5 MB / 8 pages</small>
+          </button>
+          <div class="row source">
+            <span id="source"></span
+            ><button class="text" id="clear">Clear</button>
+          </div>
+          <textarea
+            id="resume"
+            aria-label="Resume text"
+            placeholder="Or paste your resume text here…"
+          ></textarea>
+          <p role="alert" id="error"></p>
+          <button class="primary full" id="analyze">
+            Analyze resume <i data-icon="arrow"></i>
+          </button>
+        </aside>
+        <article id="result"></article>
+      </div>
+      <section id="history" class="panel" hidden></section>
+      <footer>
+        <b>Roleproof</b> &nbsp; / &nbsp; Keyword coverage for personal review ·
+        No hiring predictions
+      </footer>
+    </main>
+    <dialog>
+      <div class="row">
+        <h2>How scoring works</h2>
+        <button id="close" aria-label="Close">✕</button>
+      </div>
+      <p>
+        We look for exact skill terms and common aliases in your resume. Each
+        distinct skill counts once, regardless of how often you mention it.
+      </p>
+      <p><b>Example</b> · 6 of 8 skills mentioned = 75% coverage.</p>
+      <p>
+        Review the quoted lines. A mention can be negative or incidental. A
+        missing term may mean you used different wording. The score cannot
+        measure expertise or predict an interview.
+      </p>
+      <p>
+        PDF text stays in this tab. Saving stores the role, date and counts in
+        this browser. Only share an export after checking its contents.
+      </p>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
