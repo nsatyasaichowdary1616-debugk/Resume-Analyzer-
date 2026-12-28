@@ -1,3 +1,4 @@
+import { instructor } from "./instructor.js";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
@@ -16,6 +17,9 @@ mkdirSync("private", { recursive: true, mode: 0o700 });
 const store = records("private/students.sqlite", env);
 const mode = env.EMAIL_MODE === "live" ? "live" : "preview";
 
+const access = instructor(
+  process.argv.includes("--open") && !process.env.REPORT_ACCESS_CODE,
+);
 const types = {
   ".js": "text/javascript",
   ".mjs": "text/javascript",
@@ -52,9 +56,23 @@ http
           raw += chunk;
           if (raw.length > 12000) return fail(413, "Request too large.");
         }
+        const input = JSON.parse(raw);
+        if (path === "/api/instructor") {
+          const key = access.exchange(input);
+          if (!key) return fail(403, "Session unavailable.");
+          return res
+            .writeHead(200, { "Content-Type": "application/json" })
+            .end(JSON.stringify({ key }));
+        }
+        if (path === "/api/lock") {
+          access.lock(input?.session);
+          return fail(200, "Locked.");
+        }
+        if (access.authorized(input?.session))
+          input.code = env.REPORT_ACCESS_CODE;
         const [status, message, coaching] = await store.handle(
           path.slice(5),
-          JSON.parse(raw),
+          input,
         );
         if (path === "/api/export" && status === 200)
           return res
@@ -108,8 +126,11 @@ http
         "Temporary instructor code (keep private)",
         env.REPORT_ACCESS_CODE,
       );
+    const launch = access.launch(url);
+    if (process.platform !== "win32" && launch !== url)
+      console.log("Private one-time launch link", launch);
     if (process.platform === "win32" && process.argv.includes("--open"))
-      execFile("explorer.exe", [url], {
+      execFile("explorer.exe", [launch], {
         env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH },
       });
   });

@@ -174,6 +174,57 @@ function run() {
 
 $("mailSettings").onsubmit = (e) => e.preventDefault();
 const local = document.documentElement.dataset.local;
+let instructorKey = "";
+async function connectInstructor() {
+  const ticket = new URLSearchParams(location.hash.slice(1)).get("launch");
+  if (ticket)
+    window.history.replaceState(null, "", location.pathname + location.search);
+  let session;
+  try {
+    session = sessionStorage.getItem("roleproof.instructor");
+  } catch {}
+  if (!ticket && !session) return;
+  const post = (path, body) =>
+    fetch("/api/" + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  try {
+    const res = await post("instructor", { ticket, session });
+    if (!res.ok) throw Error();
+    instructorKey = (await res.json()).key;
+    try {
+      sessionStorage.setItem("roleproof.instructor", instructorKey);
+    } catch {}
+    $("code").disabled = true;
+    $("code").closest("label").hidden = true;
+    $("code").closest("label").style.display = "none";
+    $("code")
+      .closest("label")
+      .insertAdjacentHTML(
+        "afterend",
+        '<div class="sessionBadge">✓ Instructor connected <button type="button" id="lock" class="text">Lock</button></div>',
+      );
+    $("lock").onclick = async () => {
+      try {
+        await post("lock", { session: instructorKey });
+      } finally {
+        try {
+          sessionStorage.removeItem("roleproof.instructor");
+        } catch {}
+        location.reload();
+      }
+    };
+  } catch {
+    try {
+      sessionStorage.removeItem("roleproof.instructor");
+    } catch {}
+    notify(
+      "Launch link expired. Restart the launcher or use the terminal code.",
+    );
+  }
+}
 const live = local === "live";
 const aiEnabled = document.documentElement.dataset.coach === "true";
 if (local) {
@@ -185,7 +236,8 @@ if (local) {
       : "Preview mode · Each check is saved locally. Email is optional and delivery is off.") +
     (aiEnabled ? " Gemini receives the role and skill gaps." : "");
   $("recipient").required = live;
-  $("code").placeholder = "From terminal or .env";
+  $("code").placeholder = "Private code from terminal or .env";
+  connectInstructor();
   $("code").required = live || aiEnabled;
   $("mailSettings").insertAdjacentHTML(
     "beforeend",
@@ -194,7 +246,7 @@ if (local) {
   );
   $("analyze").insertAdjacentHTML(
     "afterend",
-    `<details id="roster"><summary>Student reports · CSV</summary><p>Use the instructor code above. Filter by student email or leave blank for all checks.</p><input id="filterEmail" type="email" aria-label="Student email filter" class="outline full" placeholder="All students"><button id="sheet" class="outline full">Download spreadsheet ↓</button><small id="sheetStatus" role="status"></small></details>`,
+    `<details id="roster"><summary>Student reports · CSV</summary><p>Filter by student email or leave blank for all checks.</p><input id="filterEmail" type="email" aria-label="Student email filter" class="outline full" placeholder="All students"><button id="sheet" class="outline full">Download spreadsheet ↓</button><small id="sheetStatus" role="status"></small></details>`,
   );
   $("sheet").onclick = async () => {
     if (!$("filterEmail").reportValidity()) return;
@@ -204,7 +256,8 @@ if (local) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          code: $("code").value,
+          code: $("code").value.trim(),
+          session: instructorKey || undefined,
           to: $("filterEmail").value,
         }),
       });
@@ -261,7 +314,8 @@ $("analyze").onclick = async () => {
   const payload = {
     consent,
     to: $("recipient").value,
-    code: $("code").value,
+    code: $("code").value.trim(),
+    session: instructorKey || undefined,
     data: current.data,
   };
   if (local) payload.id = crypto.randomUUID();

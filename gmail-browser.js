@@ -44,7 +44,7 @@ export function browserSetup(env, onReady, submit) {
         busy = true;
         reply(
           true,
-          "Student email enabled. Keep the terminal open and use its instructor code in Roleproof. You can close this tab.",
+          "Student email enabled. Keep the terminal open. Use the new Roleproof tab for instructor access. You can close this setup tab.",
         );
         server.close();
         resolve(session);
