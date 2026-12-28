@@ -24,30 +24,13 @@ export async function startGmail(
     ),
   };
   gmailOptions(settings);
-  const test = setup(settings);
   if (
     (await ask("Send one synthetic test report to your own Gmail? Type yes: "))
       .trim()
       .toLowerCase() !== "yes"
   )
     return;
-  const [status, message] = await submit(
-    {
-      to: user,
-      code: test.REPORT_ACCESS_CODE,
-      consent: true,
-      data: {
-        role: "Data Analyst",
-        total: 4,
-        missing: ["SQL"],
-        weak: ["Excel"],
-        issues: [3],
-      },
-    },
-    test,
-    fetch,
-    randomUUID(),
-  );
+  const [status, message] = await testGmail(settings, submit);
   log(message);
   if (status !== 200) return;
   if (
@@ -97,4 +80,26 @@ export async function wizard() {
   } finally {
     ui.close();
   }
+}
+
+export async function testGmail(settings, submit = deliver) {
+  const user = settings.GMAIL_USER;
+  const test = setup(settings);
+  return submit(
+    {
+      to: user,
+      code: test.REPORT_ACCESS_CODE,
+      consent: true,
+      data: {
+        role: "Data Analyst",
+        total: 4,
+        missing: ["SQL"],
+        weak: ["Excel"],
+        issues: [3],
+      },
+    },
+    test,
+    fetch,
+    randomUUID(),
+  );
 }

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Roleproof · Connect Gmail</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f1f4fc;
+      color: #172241;
+      font: 16px/1.55 system-ui;
+      margin: 0;
+      padding: 5vh 16px;
+    }
+    main {
+      background: white;
+      max-width: 500px;
+      margin: auto;
+      border: 1px solid #dbe1f0;
+      border-radius: 22px;
+      padding: clamp(20px, 5vw, 36px);
+      box-shadow: 0 18px 60px #1825560c;
+    }
+    strong,
+    a {
+      color: #5044cc;
+    }
+    h1 {
+      font-size: 27px;
+      margin: 16px 0 0;
+    }
+    p,
+    small {
+      color: #53617e;
+    }
+    label {
+      font-weight: 600;
+      display: block;
+      margin-top: 18px;
+    }
+    input,
+    button {
+      font: inherit;
+      width: 100%;
+      padding: 13px;
+      border-radius: 10px;
+      border: 1px solid #c8d0e6;
+      margin-top: 7px;
+    }
+    input:focus {
+      outline: 3px solid #dedaff;
+    }
+    button {
+      background: #5141d6;
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+      margin-top: 18px;
+    }
+    button:disabled {
+      background: #e9eafa;
+      color: #545d81;
+      cursor: default;
+    }
+    #count {
+      display: block;
+      margin-top: 5px;
+      font-weight: 600;
+    }
+    #status {
+      color: #384887;
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <main>
+    <strong>Roleproof &nbsp; / &nbsp; Local setup</strong>
+    <h1>Connect personal Gmail</h1>
+    <p>
+      Use the same Google account for both fields. Your App Password stays in
+      this session and is used to sign in to Gmail.
+    </p>
+    <form autocomplete="off">
+      <label
+        >Gmail address<input
+          type="email"
+          id="user"
+          required
+          placeholder="you@gmail.com"
+          autocomplete="off"
+      /></label>
+      <label
+        >Google App Password<input
+          type="password"
+          id="pass"
+          autocomplete="new-password"
+          required
+          placeholder="Paste here with Ctrl + V"
+      /></label>
+      <small id="count" aria-live="polite"
+        >0 / 16 characters · Spaces ignored</small
+      >
+      <p>
+        <a
+          href="https://myaccount.google.com/apppasswords"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Create an App Password ↗</a
+        ><br /><small>Never enter your regular Google password.</small>
+      </p>
+      <button id="send" disabled>Send a test to my Gmail</button>
+    </form>
+    <p id="status" role="status"></p>
+    <div id="confirm" hidden>
+      <p>
+        Check your inbox for the Roleproof test. Once you see it, enable
+        automatic email for authorized student analyses.
+      </p>
+      <button id="enable">I received it · Enable student emails</button>
+      <button id="retry">Change account or retry</button>
+    </div>
+  </main>
+  <script nonce="TOKEN">
+    const $ = (id) => document.getElementById(id);
+    const clean = () => $("pass").value.replace(/[\s\u200B-\u200D\uFEFF]/g, "");
+    function validate() {
+      const pw = clean(),
+        valid = /^[a-zA-Z0-9]{16}$/.test(pw);
+      $("count").textContent =
+        pw.length +
+        " / 16 characters · " +
+        (valid
+          ? "Ready"
+          : /[^a-zA-Z0-9]/.test(pw)
+            ? "Check for extra symbols"
+            : pw.length > 16
+              ? "Clear the field and paste once"
+              : "Spaces ignored");
+      $("send").disabled =
+        !valid ||
+        !$("user").validity.valid ||
+        !/^([a-z0-9.]+)@gmail\.com$/i.test($("user").value);
+    }
+    document.querySelector("form").oninput = validate;
+    const post = async (path, data) => {
+      const r = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Setup": "TOKEN" },
+        body: JSON.stringify(data),
+      });
+      return r.json();
+    };
+    const error = () =>
+      ($("status").textContent =
+        "Connection lost. Check Gmail and the terminal before restarting Start-Gmail.cmd.");
+    document.querySelector("form").onsubmit = async (e) => {
+      e.preventDefault();
+      if ($("send").disabled) return;
+      $("send").disabled = true;
+      $("user").disabled = $("pass").disabled = true;
+      $("status").textContent = "Submitting a test report…";
+      const pending = post("/test", {
+        user: $("user").value.toLowerCase(),
+        pass: clean(),
+      });
+      $("pass").value = "";
+      try {
+        const result = await pending;
+        $("status").textContent = result.message;
+        if (result.ok) {
+          e.target.hidden = true;
+          $("confirm").hidden = false;
+        }
+      } catch {
+        error();
+      } finally {
+        $("user").disabled = $("pass").disabled = false;
+        validate();
+      }
+    };
+    $("retry").onclick = () => {
+      $("confirm").hidden = true;
+      document.querySelector("form").hidden = false;
+      $("status").textContent = "";
+      $("pass").focus();
+    };
+    $("enable").onclick = async () => {
+      $("confirm").hidden = true;
+      try {
+        const result = await post("/enable", {});
+        $("status").textContent = result.message;
+      } catch {
+        error();
+      }
+    };
+  </script>
+</html>

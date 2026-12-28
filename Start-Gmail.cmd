@@ -11,5 +11,6 @@ if errorlevel 1 (
  pause
  exit /b 1
 )
-node --env-file-if-exists=.env server.js --gmail --open
+if not exist .env copy /Y .env.example .env >nul
+node --env-file=.env server.js --gmail --open
 pause
